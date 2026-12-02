@@ -12,10 +12,18 @@ const TY={sedan:{n:'Halden Sedan',acc:330,max:330,hp:100},sport:{n:'Ryker GT',ac
 const CC=['#c1121f','#2a9d8f','#e9c46a','#457b9d','#f4f1de','#6d597a','#e76f51','#8d99ae'];
 // ---------- world ----------
 const B=[];
-for(let i=0;i<10;i++)for(let j=0;j<ROWS;j++){const x=i*CELL+50,y=j*CELL+50,s=220;
- if(i==3&&j==6)B.push({x,y,w:s,h:s,c:'#2a6f97',dealer:1});
- else if(j>=5){const c=pick(['#7a5c58','#6b705c','#8d6e63','#7f5539']);B.push({x,y,w:100,h:s,c},{x:x+120,y,w:100,h:s,c:pick(['#7a5c58','#6b705c','#8d6e63'])})}
- else B.push({x,y,w:s,h:s,c:'#4a5568',tall:1})}
+const DOOR={x:800,y:1640},PICK={x:1920,y:1600},DROP={x:3520,y:1600},RIV={x:3840,y:960},SHOPS=[{x:1280,y:2240},{x:2560,y:1600},{x:2240,y:640}];
+const rs=(i,j,k)=>{const v=Math.sin(i*127.1+j*311.7+k*74.7)*43758.5;return v-Math.floor(v)},pick2=(a,v)=>a[Math.floor(v*a.length)],PKS=new Set();
+const HC=['#7a5c58','#6b705c','#8d6e63','#7f5539','#a68a64','#9c6644','#5e6472','#b5838d','#6d6875'],TC=['#4a5568','#3d5a80','#5c677d','#495057','#2f4858','#6c757d'];
+for(let i=0;i<10;i++)for(let j=0;j<ROWS;j++){const x=i*CELL+50,y=j*CELL+50,s=220,r=k=>rs(i,j,k);
+ if(i==3&&j==6)B.push({x,y,w:s,h:s,c:'#2a6f97',dealer:1,f:3});
+ else if(i==2&&j==5)B.push({x,y,w:s,h:s,c:'#2a9d8f',home:1,k:'house',f:2});
+ else if(j>=5){const n=2+Math.floor(r(1)*3),gap=14,w=(s-gap*(n-1))/n;
+  for(let q=0;q<n;q++){const d=130+Math.floor(r(q+5)*90),top=r(q+9)<.5;B.push({x:x+q*(w+gap),y:top?y:y+s-d,w,h:d,c:pick2(HC,r(q+13)),k:r(q+2)<.3?'shop':'house',f:1+Math.floor(r(q+20)*3)})}}
+ else if(r(1)<.15)PKS.add(i+','+j);
+ else if(r(2)<.4){for(let q=0;q<2;q++)B.push({x:x+q*120,y,w:100,h:s,c:pick2(TC,r(q+3)),k:'tower',f:4+Math.floor(r(q+6)*8)})}
+ else B.push({x,y,w:s,h:s,c:pick2(TC,r(4)),k:'tower',f:6+Math.floor(r(5)*12),heli:r(7)<.3})}
+
 function hitB(o,r){let hit=null;for(const b of B){const nx=cl(o.x,b.x,b.x+b.w),ny=cl(o.y,b.y,b.y+b.h);let dx=o.x-nx,dy=o.y-ny,d=Math.hypot(dx,dy);
  if(d<r){if(d<.01){dx=1;dy=0;d=1}dx/=d;dy/=d;o.x=nx+dx*r;o.y=ny+dy*r;hit={x:dx,y:dy}}}
  o.x=cl(o.x,30,W-30);o.y=cl(o.y,30,H-30);return hit}
@@ -59,8 +67,8 @@ function* until(f){while(!f())yield}
 function spawnE(n,cx,cy,sp,boss){for(let k=0;k<n;k++){const h=Math.random()<.5;E.push({x:h?cx+R(-sp,sp):cx+R(-30,30),y:h?cy+R(-30,30):cy+R(-sp,sp),hp:boss?150:60,a:0,cd:R(.5,1.5),m:1,boss})}}
 const spd=c=>Math.hypot(c.vx,c.vy);
 const M=[
-{who:'Lamar',n:'Repo Run',d:'Repossess two sports cars at the beach house and bring them to Shady Motors.',run:function*(){
- say('Lamar: Two Ryker GTs at the beach house. Let\'s move!');
+{who:'Chuy',n:'Repo Run',d:'Repossess two sports cars at the beach house and bring them to Shady Motors.',run:function*(){
+ say('Chuy: Two Ryker GTs at the beach house. Let\'s move!');
  goal('Go to the beach house',BEACH);yield*until(()=>near(BEACH,100));
  const cs=[mk(BEACH.x-50,BEACH.y,0,'sport',null,'#c1121f'),mk(BEACH.x+50,BEACH.y,0,'sport',null,'#264653')];cs.forEach(c=>c.m=1);
  for(let n=0;n<2;n++){const c=cs[n];ms.guard=()=>c.hp<=0&&'The car was wrecked';
@@ -68,18 +76,18 @@ const M=[
   goal('Drive it to Shady Motors – dodge traffic!',DEAL);yield*until(()=>P.car==c&&near(DEAL,70)&&spd(c)<90);
   c.gone=1;P.car=null;P.x=c.x;P.y=c.y+45;P.cash+=250;say('Car delivered +$250','#8f8')}
  ms.guard=null;return 500}},
-{who:'Lamar',n:'Hood Safari',d:'Rival gang is hitting the block. Defend it, then lose the cops.',run:function*(){
- say('Lamar: Rivals are in our hood! Get home!');goal('Get to your block',HOME);yield*until(()=>near(HOME,140));
+{who:'Chuy',n:'Hood Safari',d:'Rival gang is hitting the block. Defend it, then lose the cops.',run:function*(){
+ say('Chuy: Los Perros are in our hood! Get home!');goal('Get to your block',HOME);yield*until(()=>near(HOME,140));
  for(const n of [3,4,5]){say('Rivals incoming!','#f88');spawnE(n,HOME.x,HOME.y,260);goal('Kill the rivals',null);yield*until(()=>!E.some(e=>e.m))}
  wanted=2;say('Cops are on the way – get away!','#8af');
  for(const s of[-1,1]){const c=mk(HOME.x+s*450,HOME.y+(s<0?25:-25),s<0?0:Math.PI,'cop','cop');c.m=1}
  goal('Lose the cops (get 650+ away and stay clear)',null);let t=0;
  yield*until(()=>{const cp=cars.filter(c=>c.ai=='cop'&&c.hp>0);if(cp.every(c=>D(c,P.car||P)>650))t+=DT;else t=0;return t>6});
  return 750}},
-{who:'Old Harlan',n:'The Dealership Setup',d:'Repo an SUV from a mansion, survive the ambush, crash it through the dealership window.',run:function*(){
+{who:'Don Ernesto',n:'The Dealership Setup',d:'Repo an SUV from a mansion, survive the ambush, crash it through the dealership window.',run:function*(){
  say('Dealer: Boro SUV at the Hillcrest Mansion. Easy money.');goal('Go to the mansion',MANSION);yield*until(()=>near(MANSION,130));
  const s=mk(MANSION.x+45,MANSION.y,0,'suv',null,'#1d3557');s.m=1;goal('Get in the SUV',s);yield*until(()=>P.car==s);
- say('Harlan: Thief! You picked the wrong house!','#f88');spawnE(1,MANSION.x,MANSION.y,120,1);spawnE(3,MANSION.x,MANSION.y,160);
+ say('Colonel Ruiz: Thief! You picked the wrong house!','#f88');spawnE(1,MANSION.x,MANSION.y,120,1);spawnE(3,MANSION.x,MANSION.y,160);
  ms.guard=()=>s.hp<=0&&'The SUV was wrecked';goal('Escape and crash the SUV through the dealership window!',WIN);
  yield*until(()=>P.car==s&&D(s,WIN)<70&&Math.sin(s.a)<-.6&&spd(s)>120);
  B.find(b=>b.dealer).broken=1;s.vx=s.vy=0;flash=.6;say('CRASH!','#ffd166');ms.guard=null;return 1500}}];
@@ -89,8 +97,8 @@ function tickM(){if(!ms)return;try{if(P.dead>0)throw'You died';const gd=ms.guard
  if(r.done){const i=ms.i;if(!done.includes(i)){done.push(i);P.cash+=r.value;say('MISSION PASSED +$'+r.value,'#8f8')}else say('MISSION PASSED','#8f8');endM();save()}}
  catch(e){if(typeof e!='string')console.error(e);say('MISSION FAILED: '+e,'#f55');endM()}}
 // ---------- save ----------
-function save(m){const t=P.car||P;localStorage.setItem('losolis1',JSON.stringify({cash:P.cash,done,x:t.x,y:t.y,hp:P.hp}));if(m)say('Game saved','#8f8')}
-function load(){try{const s=JSON.parse(localStorage.getItem('losolis1'));if(s){P.cash=s.cash;done=s.done||[];P.x=s.x;P.y=s.y;P.hp=Math.max(40,s.hp)}}catch(e){}}
+function save(m){const t=P.car||P;localStorage.setItem('losolis1',JSON.stringify({cash:P.cash,done,x:t.x,y:t.y,hp:P.hp,W:WI,stash:S.stash}));if(m)say('Game saved','#8f8')}
+function load(){try{const s=JSON.parse(localStorage.getItem('losolis1'));if(s){P.cash=s.cash;done=s.done||[];P.x=s.x;P.y=s.y;P.hp=Math.max(40,s.hp);WI=s.W||0;S.stash=s.stash||0}}catch(e){}}
 function resetGame(){localStorage.removeItem('losolis1');location.reload()}
 function rph(){ph.hidden=!phoneOpen;if(!phoneOpen)return;
  ph.innerHTML=`<div class=pt><span>Los Solis OS</span><span>$${P.cash}</span></div><div class=po>${ms?'Objective: '+goalTxt:'No active mission'}</div>`+
@@ -98,11 +106,11 @@ function rph(){ph.hidden=!phoneOpen;if(!phoneOpen)return;
  `<div class=pb><button onclick="save(true)">Save</button><button onclick="resetGame()">New game</button></div><small>Autosaves every 15s &amp; after missions.</small>`}
 // ---------- update ----------
 function respawn(){P.x=HOME.x+60;P.y=HOME.y;P.hp=100;P.car=null;P.cash=Math.max(0,P.cash-100)}
-function update(dt){DT=dt;T0+=dt;const k={u:key.KeyW||key.ArrowUp,d:key.KeyS||key.ArrowDown,l:key.KeyA||key.ArrowLeft,r:key.KeyD||key.ArrowRight,hb:key.Space};
+function update(dt){DT=dt;T0+=dt;if(inside){updInside(dt);return}const k={u:key.KeyW||key.ArrowUp,d:key.KeyS||key.ArrowDown,l:key.KeyA||key.ArrowLeft,r:key.KeyD||key.ArrowRight,hb:key.Space};
  if(P.dead>0){P.dead-=dt;if(P.dead<=0)respawn()}
  else if(!P.car){let dx=(k.r?1:0)-(k.l?1:0),dy=(k.d?1:0)-(k.u?1:0);const n=Math.hypot(dx,dy)||1,s=key.ShiftLeft?240:150;
   P.x+=dx/n*s*dt;P.y+=dy/n*s*dt;hitB(P,9);P.a=Math.atan2((my-cv.height/2)/Z+cam.y-P.y,(mx-cv.width/2)/Z+cam.x-P.x);
-  P.cd-=dt;if(mouseDown&&P.cd<=0){P.cd=.22;bul.push({x:P.x+Math.cos(P.a)*14,y:P.y+Math.sin(P.a)*14,vx:Math.cos(P.a)*700,vy:Math.sin(P.a)*700,t:.8,own:'p',dmg:25})}}
+  P.cd-=dt;if(mouseDown&&P.cd<=0)fire()}
  else{const c=P.car;if(c.hp>0)drive(c,dt,k);else{free(c,dt);P.hp-=8*dt}P.x=c.x;P.y=c.y}
  if(P.hp<100&&P.hp>0)P.hp+=1.5*dt;if(P.hp<=0&&P.dead<=0){P.dead=3.5;say('WASTED','#f55')}
  for(const c of cars){if(c==P.car)continue;if(c.ai=='traffic')traffic(c,dt);else if(c.ai=='cop')chase(c,dt);else free(c,dt);
@@ -127,15 +135,26 @@ function drawCar(c){g.save();g.translate(c.x,c.y);g.rotate(c.a);g.fillStyle='rgb
  g.fillStyle='#ffe';g.fillRect(18,-9,3,4);g.fillRect(18,5,3,4);
  if(c.ai=='cop'){const f=Math.floor(T0*8)%2;g.fillStyle=f?'#f00':'#00f';g.fillRect(-4,-9,5,9);g.fillStyle=f?'#00f':'#f00';g.fillRect(-4,0,5,9)}
  g.restore();if(c.hp<35){g.fillStyle='rgba(60,60,60,.5)';g.beginPath();g.arc(c.x+R(-6,6),c.y+R(-6,6)-8,10+R(0,6),0,TAU);g.fill()}}
-function draw(){const w=cv.width,h=cv.height,t=P.car||P;cam.x+=(t.x-cam.x)*.15;cam.y+=(t.y-cam.y)*.15;
+function draw(){if(inside){drawInside();return}const w=cv.width,h=cv.height,t=P.car||P;cam.x+=(t.x-cam.x)*.15;cam.y+=(t.y-cam.y)*.15;
  Z+=((P.car?.9-Math.min(.2,spd(P.car)/2200):1)-Z)*.05;g.setTransform(1,0,0,1,0,0);g.fillStyle='#111';g.fillRect(0,0,w,h);
  g.setTransform(Z,0,0,Z,w/2-cam.x*Z,h/2-cam.y*Z);const vx0=cam.x-w/2/Z-60,vx1=cam.x+w/2/Z+60,vy0=cam.y-h/2/Z-60,vy1=cam.y+h/2/Z+60;
  g.fillStyle='#3c4252';g.fillRect(0,0,10*CELL,5*CELL);g.fillStyle='#4a4540';g.fillRect(0,5*CELL,10*CELL,6*CELL);g.fillStyle='#c8a66a';g.fillRect(10*CELL,0,5*CELL,H);
  g.fillStyle='#2b2d33';for(let i=0;i<=COLS;i++)g.fillRect(i*CELL-50,0,RW,H);for(let j=0;j<=ROWS;j++)g.fillRect(0,j*CELL-50,W,RW);
  g.strokeStyle='#e0c34a';g.lineWidth=3;g.setLineDash([22,22]);g.beginPath();for(let i=0;i<=COLS;i++){g.moveTo(i*CELL,0);g.lineTo(i*CELL,H)}for(let j=0;j<=ROWS;j++){g.moveTo(0,j*CELL);g.lineTo(W,j*CELL)}g.stroke();g.setLineDash([]);
  if(goalPt){const r=34+Math.sin(T0*5)*5;g.strokeStyle='#ffd166';g.lineWidth=4;g.beginPath();g.arc(goalPt.x,goalPt.y,r,0,TAU);g.stroke()}
- for(const b of B){if(b.x>vx1||b.x+b.w<vx0||b.y>vy1||b.y+b.h<vy0)continue;g.fillStyle='rgba(0,0,0,.4)';g.fillRect(b.x+8,b.y+8,b.w,b.h);g.fillStyle=b.c;g.fillRect(b.x,b.y,b.w,b.h);
-  g.fillStyle='rgba(255,255,255,.08)';g.fillRect(b.x+10,b.y+10,b.w-20,b.h-20);if(b.dealer){g.fillStyle=b.broken?'#111':'#9bd7e8';g.fillRect(b.x+30,b.y+b.h-8,b.w-60,8)}}
+ g.textAlign='center';
+for(let i=0;i<10;i++)for(let j=0;j<ROWS;j++){const x=i*CELL+38,y=j*CELL+38;if(x>vx1||x+244<vx0||y>vy1||y+244<vy0)continue;const pk=PKS.has(i+','+j);
+ g.fillStyle='#a5a39c';g.fillRect(x,y,244,244);g.fillStyle=pk?'#3f7d3a':j<5?'#555b6b':'#5c564f';g.fillRect(x+12,y+12,220,220);
+ if(pk)for(let q=0;q<9;q++){g.fillStyle='#2d5a27';g.beginPath();g.arc(x+30+rs(i,j,q)*184,y+30+rs(j,i,q+3)*184,12+rs(i,j,q+9)*8,0,TAU);g.fill()}}
+for(const b of B){if(b.x>vx1||b.x+b.w<vx0||b.y>vy1||b.y+b.h<vy0)continue;const sh=4+b.f*2.5;
+ g.fillStyle='rgba(0,0,0,.35)';g.fillRect(b.x+sh,b.y+sh,b.w,b.h);g.fillStyle=b.c;g.fillRect(b.x,b.y,b.w,b.h);g.fillStyle='rgba(255,255,255,.1)';g.fillRect(b.x+6,b.y+6,b.w-12,b.h-12);
+ if(b.k=='house'||b.k=='shop'){g.strokeStyle='rgba(0,0,0,.4)';g.lineWidth=2;g.beginPath();if(b.w>b.h){g.moveTo(b.x,b.y+b.h/2);g.lineTo(b.x+b.w,b.y+b.h/2)}else{g.moveTo(b.x+b.w/2,b.y);g.lineTo(b.x+b.w/2,b.y+b.h)}g.stroke();g.fillStyle='#6a4c3a';g.fillRect(b.x+b.w-22,b.y+8,10,10)}
+ if(b.k=='tower'){for(let q=1;q<=Math.min(3,b.f/3);q++){g.fillStyle='rgba(255,255,255,.07)';g.fillRect(b.x+12*q,b.y+12*q,b.w-24*q,b.h-24*q)}g.fillStyle='#8a8f98';g.fillRect(b.x+12,b.y+12,16,12);g.fillRect(b.x+b.w-30,b.y+b.h-26,18,14);
+  if(b.heli){g.strokeStyle='#ffd166';g.lineWidth=3;g.beginPath();g.arc(b.x+b.w/2,b.y+b.h/2,34,0,TAU);g.stroke();g.fillStyle='#ffd166';g.font='bold 30px system-ui';g.fillText('H',b.x+b.w/2,b.y+b.h/2+10)}}
+ if(b.k=='shop')for(let q=0;q*10<b.w;q++){g.fillStyle=q%2?'#f1f1f1':'#e63946';g.fillRect(b.x+q*10,b.y+b.h,Math.min(10,b.w-q*10),8)}
+ if(b.home){g.fillStyle='#ffd166';g.fillRect(DOOR.x-10,b.y-2,20,6)}
+ if(b.dealer){g.fillStyle=b.broken?'#111':'#9bd7e8';g.fillRect(b.x+30,b.y+b.h-8,b.w-60,8)}}
+
  g.fillStyle='#fff';g.font='bold 15px system-ui';g.textAlign='center';for(const p of POIS)g.fillText(p.n,p.x,p.y-60);
  for(const c of cars)drawCar(c);
  for(const e of E){g.fillStyle=e.boss?'#7b2cbf':'#d62828';g.beginPath();g.arc(e.x,e.y,e.boss?11:9,0,TAU);g.fill();g.strokeStyle='#000';g.lineWidth=3;g.beginPath();g.moveTo(e.x,e.y);g.lineTo(e.x+Math.cos(e.a)*15,e.y+Math.sin(e.a)*15);g.stroke()}
@@ -153,15 +172,58 @@ function draw(){const w=cv.width,h=cv.height,t=P.car||P;cam.x+=(t.x-cam.x)*.15;c
  const S=180,ox=20,oy=h-S-20,px=t.x/8,py=t.y/8;g.save();g.beginPath();g.rect(ox,oy,S,S);g.clip();g.fillStyle='#000';g.fillRect(ox,oy,S,S);g.translate(ox+S/2,oy+S/2);g.drawImage(mm,-px,-py);
  const bl=(o,c,r)=>{let dx=(o.x-t.x)/8,dy=(o.y-t.y)/8;dx=cl(dx,-S/2+4,S/2-4);dy=cl(dy,-S/2+4,S/2-4);g.fillStyle=c;g.beginPath();g.arc(dx,dy,r,0,TAU);g.fill()};
  if(goalPt)bl(goalPt,'#ffd166',5);E.forEach(e=>bl(e,'#f33',3));cars.filter(c=>c.ai=='cop').forEach(c=>bl(c,'#39f',3));
- g.rotate(P.car?P.car.a:P.a);g.fillStyle='#fff';g.beginPath();g.moveTo(7,0);g.lineTo(-5,-5);g.lineTo(-5,5);g.fill();g.restore();g.strokeStyle='#fff';g.lineWidth=2;g.strokeRect(ox,oy,S,S)}
+ g.rotate(P.car?P.car.a:P.a);g.fillStyle='#fff';g.beginPath();g.moveTo(7,0);g.lineTo(-5,-5);g.lineTo(-5,5);g.fill();g.restore();g.strokeStyle='#fff';g.lineWidth=2;g.strokeRect(ox,oy,S,S);hudExtra()}
+// ---------- weapons, home interior ----------
+const WP=[{n:'Pistol',cd:.22,dmg:25,k:1,sp:.02,v:700,t:.8},{n:'SMG',cd:.08,dmg:12,k:1,sp:.12,v:750,t:.7},{n:'Shotgun',cd:.8,dmg:14,k:6,sp:.3,v:650,t:.35}];
+let WI=0,wheel=false,inside=false;const IP={x:300,y:370},S={stash:0};
+function fire(){const w=WP[WI];P.cd=w.cd;for(let i=0;i<w.k;i++){const a=P.a+R(-w.sp,w.sp);bul.push({x:P.x+Math.cos(P.a)*14,y:P.y+Math.sin(P.a)*14,vx:Math.cos(a)*w.v,vy:Math.sin(a)*w.v,t:w.t,own:'p',dmg:w.dmg})}}
+function wheelSel(){const dx=mx-cv.width/2,dy=my-cv.height/2;if(Math.hypot(dx,dy)<38)return -1;const a=Math.atan2(dy,dx);let b=0,bd=9;for(let i=0;i<3;i++){const d=Math.abs(angd(-Math.PI/2+i*TAU/3,a));if(d<bd){bd=d;b=i}}return b}
+function pickWheel(){const s=wheelSel();if(s>=0)WI=s;wheel=false}
+function hudExtra(){const w=cv.width,h=cv.height;g.textAlign='right';g.font='bold 16px system-ui';g.fillStyle='#fff';g.fillText('['+WP[WI].n+']  B: weapons',w-20,h-24);
+ if(!P.car&&D(P,DOOR)<55&&!wanted){g.textAlign='center';g.fillStyle='#ffd166';g.fillText('F: Enter home',w/2,h-70)}
+ if(wheel){const cx=w/2,cy=h/2,sel=wheelSel();g.fillStyle='#000a';g.fillRect(0,0,w,h);
+  for(let i=0;i<3;i++){const c=-Math.PI/2+i*TAU/3;g.beginPath();g.moveTo(cx,cy);g.arc(cx,cy,140,c-Math.PI/3+.03,c+Math.PI/3-.03);g.closePath();g.fillStyle=i==sel?'#ffd166':'#2b2d33';g.fill();
+   g.fillStyle=i==sel?'#000':'#fff';g.textAlign='center';g.font='bold 18px system-ui';g.fillText((i+1)+'. '+WP[i].n,cx+Math.cos(c)*95,cy+Math.sin(c)*95+6)}
+  g.fillStyle='#111';g.beginPath();g.arc(cx,cy,38,0,TAU);g.fill();g.fillStyle='#fff';g.fillText(WP[WI].n,cx,cy+5)}}
+const FUR=[{x:20,y:20,w:130,h:90,c:'#6d597a',n:'Bed',act(){P.hp=100;save(true);say('You slept. HP restored.','#8f8')}},
+{x:200,y:20,w:150,h:40,c:'#222',n:'TV',act(){say('News: shootout in Southside. Black Sun is hiring.')}},
+{x:380,y:20,w:90,h:60,c:'#ddd',n:'Fridge',act(){P.hp=Math.min(100,P.hp+25);say('Cold beer. +health')}},
+{x:500,y:20,w:80,h:80,c:'#b08968',n:'Stash',act(){if(!S.stash){S.stash=1;P.cash+=800;say('Stash: +$800','#8f8')}else say('The stash is empty.')}},
+{x:200,y:150,w:150,h:50,c:'#8d6e63',n:'Couch',act(){say('Dick: Long day for the cartel...')}},
+{x:30,y:290,w:90,h:80,c:'#2b2d33',n:'Gun locker',act(){say('Press B (or 1-3) outside to pick pistol, SMG or shotgun.')}},
+{x:470,y:260,w:100,h:70,c:'#a98467',n:'Table',act(){say('A photo of your family back in Sinaloa.')}}];
+function hitI(o){for(const b of FUR){const nx=cl(o.x,b.x,b.x+b.w),ny=cl(o.y,b.y,b.y+b.h),dx=o.x-nx,dy=o.y-ny,d=Math.hypot(dx,dy);if(d<10&&d>.01){o.x=nx+dx/d*10;o.y=ny+dy/d*10}}o.x=cl(o.x,15,585);o.y=cl(o.y,15,385)}
+const nearF=()=>FUR.find(f=>Math.hypot(IP.x-cl(IP.x,f.x,f.x+f.w),IP.y-cl(IP.y,f.y,f.y+f.h))<30);
+function useF(){if(IP.y>350&&Math.abs(IP.x-300)<60){inside=false;P.x=DOOR.x;P.y=DOOR.y-5;return}const f=nearF();if(f)f.act()}
+function updInside(dt){const dx=(key.KeyD||key.ArrowRight?1:0)-(key.KeyA||key.ArrowLeft?1:0),dy=(key.KeyS||key.ArrowDown?1:0)-(key.KeyW||key.ArrowUp?1:0),n=Math.hypot(dx,dy)||1;
+ IP.x+=dx/n*130*dt;IP.y+=dy/n*130*dt;hitI(IP);T0+=dt;msgs.forEach(m=>m.life-=dt);msgs=msgs.filter(m=>m.life>0)}
+function drawInside(){const w=cv.width,h=cv.height;g.setTransform(1,0,0,1,0,0);g.fillStyle='#0b0b0e';g.fillRect(0,0,w,h);g.translate(w/2-300,h/2-200);
+ g.fillStyle='#8b6b4a';g.fillRect(0,0,600,400);g.fillStyle='rgba(0,0,0,.08)';for(let x=0;x<600;x+=40)g.fillRect(x,0,2,400);g.fillStyle='#9d0208';g.fillRect(180,230,240,90);
+ g.strokeStyle='#222';g.lineWidth=10;g.strokeRect(0,0,600,400);g.fillStyle='#ffd166';g.fillRect(250,394,100,8);
+ g.textAlign='center';g.font='12px system-ui';for(const f of FUR){g.fillStyle=f.c;g.fillRect(f.x,f.y,f.w,f.h);g.fillStyle='#fff';g.fillText(f.n,f.x+f.w/2,f.y+f.h/2+4)}
+ g.fillStyle='#ffd166';g.beginPath();g.arc(IP.x,IP.y,9,0,TAU);g.fill();
+ const f=nearF(),ex=IP.y>350&&Math.abs(IP.x-300)<60;g.font='bold 16px system-ui';if(ex||f){g.fillStyle='#fff';g.fillText(ex?'F: Leave':'F: Use '+f.n,300,430)}
+ g.setTransform(1,0,0,1,0,0);g.textAlign='left';g.font='bold 22px system-ui';g.fillStyle='#8f8';g.fillText('$'+P.cash,20,34);g.textAlign='center';g.font='bold 18px system-ui';msgs.forEach((m,i)=>{g.fillStyle=m.c;g.fillText(m.t,w/2,40+i*24)})}
+const NM=[{who:'Don Ernesto',n:'Package Run',d:'Pick up a package for the Black Sun cartel and deliver it across town in 100 seconds.',run:function*(){
+ say('Don Ernesto: Pick up the package. Do not open it.');goal('Pick up the package',PICK);yield*until(()=>near(PICK,60));
+ wanted=1;say('Federales spotted you!','#8af');const c=mk(PICK.x-400,PICK.y+25,0,'cop','cop');c.m=1;
+ let t=100;goal('Deliver the package to the desert drop (100s)',DROP);ms.guard=()=>{t-=DT;return t<=0&&'Too slow'};
+ yield*until(()=>near(DROP,70));ms.guard=null;return 1200}},
+{who:'Chuy',n:'Collections',d:'Three shop owners are behind on protection money. Visit them.',run:function*(){
+ for(let n=0;n<3;n++){const p=SHOPS[n];goal('Collect from shop '+(n+1)+'/3',p);yield*until(()=>near(p,90));spawnE(2,p.x,p.y,90);say('He brought friends!','#f88');goal('Take out the bodyguards',null);yield*until(()=>!E.some(e=>e.m));P.cash+=300;say('Collected +$300','#8f8')}
+ return 600}},
+{who:'Don Ernesto',n:'Rival Boss',d:'The boss of Los Perros hides in the desert. End him.',run:function*(){
+ say('Don Ernesto: Go to the desert. Bring me his ring.');goal('Go to the desert hideout',RIV);yield*until(()=>near(RIV,260));
+ spawnE(1,RIV.x,RIV.y,100,1);spawnE(6,RIV.x,RIV.y,220);goal('Eliminate the boss and his crew',null);yield*until(()=>!E.some(e=>e.m));return 3000}}];
+M.push(...NM);
 // ---------- input & loop ----------
 addEventListener('keydown',e=>{key[e.code]=1;if(['Space','Tab','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(!started)return;
  if(e.code=='Tab'){phoneOpen=!phoneOpen;rph()}
- if(e.code=='KeyF'&&!phoneOpen&&P.dead<=0){if(P.car){const c=P.car;P.car=null;P.x=c.x+Math.cos(c.a+1.57)*32;P.y=c.y+Math.sin(c.a+1.57)*32;hitB(P,10)}
+ if(e.code=='KeyB'&&!phoneOpen&&!inside)wheel=!wheel;if(/^Digit[123]$/.test(e.code))WI=+e.code[5]-1;if(e.code=='KeyF'&&inside)useF();else if(e.code=='KeyF'&&!P.car&&D(P,DOOR)<55&&!wanted&&!phoneOpen&&!wheel&&P.dead<=0){inside=true;IP.x=300;IP.y=370}else if(e.code=='KeyF'&&!phoneOpen&&P.dead<=0){if(P.car){const c=P.car;P.car=null;P.x=c.x+Math.cos(c.a+1.57)*32;P.y=c.y+Math.sin(c.a+1.57)*32;hitB(P,10)}
   else{let b=null,bd=60;for(const c of cars){const d=D(c,P);if(d<bd&&c.hp>0){b=c;bd=d}}if(b){P.car=b;if(b.ai=='traffic'||b.ai=='cop')b.ai=null;if(wanted&&b.t==TY.cop)wanted=wanted}}}});
 addEventListener('keyup',e=>key[e.code]=0);addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY});
-cv.addEventListener('mousedown',()=>mouseDown=true);addEventListener('mouseup',()=>mouseDown=false);
+cv.addEventListener('mousedown',()=>{if(wheel){pickWheel();return}mouseDown=true});addEventListener('mouseup',()=>mouseDown=false);
 document.getElementById('play').onclick=()=>{intro.hidden=true;started=true};
-load();cam.x=P.x;cam.y=P.y;spawnTraffic(26);say('Tip: press Tab for your phone and start Lamar\'s first job.','#ffd166');
+load();cam.x=P.x;cam.y=P.y;spawnTraffic(26);say('Tip: press Tab for your phone and start Chuy\'s first job.','#ffd166');
 let last=performance.now(),as=0;
-(function loop(n){const dt=Math.min(.05,(n-last)/1000);last=n;if(started&&!phoneOpen){update(dt);as+=dt;if(as>15){as=0;save()}}draw();requestAnimationFrame(loop)})(last);
+(function loop(n){const dt=Math.min(.05,(n-last)/1000);last=n;if(started&&!phoneOpen&&!wheel){update(dt);as+=dt;if(as>15){as=0;save()}}draw();requestAnimationFrame(loop)})(last);
