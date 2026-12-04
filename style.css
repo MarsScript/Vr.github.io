@@ -13,3 +13,4 @@ canvas{display:block;cursor:crosshair}
 .pb{display:flex;gap:8px;margin:10px 0}
 #intro h1{font-family:Impact,sans-serif;font-style:italic;color:#ff9f1c;text-shadow:3px 3px 0 #c1121f,6px 6px 0 #000}
 body{touch-action:none;-webkit-user-select:none;user-select:none}#tc{position:fixed;inset:0;pointer-events:none}.tb{position:absolute;pointer-events:auto;touch-action:none;border-radius:50%;background:rgba(255,255,255,.18);border:2px solid #fff8;color:#fff;font:bold 13px system-ui;display:flex;align-items:center;justify-content:center;text-align:center}
+#intro input{font:bold 16px system-ui;padding:8px 12px;border-radius:6px;border:0;width:180px;text-align:center}

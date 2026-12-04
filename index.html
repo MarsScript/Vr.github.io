@@ -1,6 +1,9 @@
-<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>Petty Larceny</title><link rel="stylesheet" href="style.css"></head>
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>Petty Larceny Online</title><link rel="stylesheet" href="style.css"></head>
 <body><canvas id="c"></canvas><div id="phone" hidden></div>
-<div id="intro"><h1>PETTY LARCENY</h1><p>Richard "Dick" Gonzales · Black Sun Cartel</p>
-<p>WASD/Arrows move &amp; drive · Space handbrake · F enter/exit car<br>Mouse aim + click shoot · B = weapon wheel (or 1-7) · F = door/car<br>Touch: joystick + FIRE / GUNS / CAR buttons</p>
-<button id="play">Play</button></div>
-<script src="game.js"></script></body></html>
+<div id="intro"><h1>PETTY LARCENY<br><span style="font-size:34px;letter-spacing:14px">ONLINE</span></h1>
+<p><input id="nm" placeholder="Your name" maxlength="12"></p>
+<p><button id="host">Host a game</button></p>
+<p><input id="code" placeholder="Room code" maxlength="4" style="text-transform:uppercase"> <button id="join">Join</button></p>
+<p style="max-width:520px;font-size:14px">Host shares the 4-letter room code. Free-roam PvP: shoot, punch and run over other players. ATMs, shops, cops and pedestrians still work, but each player has their own copy of the traffic and cops.<br>T = chat · WASD/arrows · F = car/door/ATM/shop · B = weapons · touch controls on tablets</p>
+<button id="play">Play solo (missions)</button></div>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script><script src="game.js"></script></body></html>
