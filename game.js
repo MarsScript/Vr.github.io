@@ -438,13 +438,19 @@ function netDraw(){g.textAlign='center';g.font='bold 12px system-ui';for(const i
  g.fillStyle='#000';g.fillRect(r.x-16,r.y-33,32,5);g.fillStyle='#8f8';g.fillRect(r.x-15,r.y-32,30*cl((r.h||0)/100,0,1),3);g.fillStyle='#fff';g.fillText(r.n,r.x,r.y-38)}}
 function netHud(w,h){g.textAlign='left';g.font='bold 13px system-ui';g.fillStyle='#ffd166';g.fillText('Room '+roomCode+(isHost?' (host)':''),20,128);
  const L=[{n:myName+' (you)',k:kills,d:deaths}].concat(Object.values(RP).map(r=>({n:r.n,k:r.kl||0,d:r.dl||0}))).sort((a,b)=>b.k-a.k).slice(0,8);L.forEach((p,i)=>{g.fillStyle='#fff';g.fillText(p.n+'  '+p.k+'/'+p.d,20,146+i*16)})}
-function startHost(n){if(typeof Peer=='undefined'){alert('PeerJS failed to load - check your internet');return}myName=n||'Host';isHost=true;roomCode=Math.random().toString(36).slice(2,6).toUpperCase();peer=new Peer('plo-'+roomCode);
- peer.on('open',id=>{myId=id;netBegin('Hosting. Room code: '+roomCode)});
+const ICE={config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'turn:openrelay.metered.ca:80',username:'openrelayproject',credential:'openrelayproject'},{urls:'turn:openrelay.metered.ca:443?transport=tcp',username:'openrelayproject',credential:'openrelayproject'}]}};
+let tries=0,hostTries=0;
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&peer&&peer.disconnected&&!peer.destroyed){try{peer.reconnect()}catch(e){}}});
+function startHost(n){if(typeof Peer=='undefined'){alert('PeerJS failed to load - check your internet connection');return}myName=n||'Host';isHost=true;roomCode=Math.random().toString(36).slice(2,6).toUpperCase();peer=new Peer('plo-'+roomCode,ICE);
+ peer.on('open',id=>{myId=id;netBegin('Hosting. Room code: '+roomCode+' (keep this tab open!)')});
+ peer.on('disconnected',()=>{say('Lost the server, reconnecting...','#fa0',3);try{peer.reconnect()}catch(e){}});
  peer.on('connection',c=>{conns.push(c);c.on('data',d=>{netRecv(d);netSend(d,c)});c.on('close',()=>{conns=conns.filter(x=>x!==c);netDrop(c.peer);netSend({k:'x',id:c.peer})})});
- peer.on('error',e=>alert('Network error: '+e.type+(e.type=='unavailable-id'?' (try again)':'')))}
-function startJoin(n,code){if(typeof Peer=='undefined'){alert('PeerJS failed to load - check your internet');return}myName=n||'Player';roomCode=(code||'').toUpperCase().trim();peer=new Peer();
- peer.on('open',id=>{myId=id;hostConn=peer.connect('plo-'+roomCode);hostConn.on('open',()=>netBegin('Joined room '+roomCode));hostConn.on('data',d=>netRecv(d));hostConn.on('close',()=>{say('Disconnected from host','#f55',8);NET=false;for(const k in RP)netDrop(k)})});
- peer.on('error',e=>alert('Network error: '+e.type+' - check the room code'))}
+ peer.on('error',e=>{if(e.type=='unavailable-id'&&!NET&&hostTries++<5){startHost(n);return}alert('Network error: '+e.type)})}
+function startJoin(n,code){if(typeof Peer=='undefined'){alert('PeerJS failed to load - check your internet connection');return}myName=n||'Player';roomCode=(code||'').toUpperCase().trim();tries=0;peer=new Peer(undefined,ICE);
+ function tryConn(){hostConn=peer.connect('plo-'+roomCode,{reliable:true});hostConn.on('open',()=>netBegin('Joined room '+roomCode));hostConn.on('data',d=>netRecv(d));hostConn.on('close',()=>{say('Disconnected from host','#f55',8);NET=false;for(const k in RP)netDrop(k)})}
+ peer.on('open',id=>{myId=id;tryConn()});
+ peer.on('error',e=>{if(e.type=='peer-unavailable'&&!NET&&tries++<4){say('Looking for room '+roomCode+'... ('+tries+'/4)','#fa0',2);setTimeout(tryConn,2000);return}
+  alert(e.type=='peer-unavailable'?'Room '+roomCode+' not found. The host must keep the game tab open in the foreground, and the code must match exactly.':'Network error: '+e.type)})}
 function chatPrompt(){if(!NET)return;const t=prompt('Chat message:');for(const k in key)key[k]=0;if(t){say(myName+': '+t,'#9cf',7);netSend({k:'c',n:myName,t})}}
 addEventListener('keydown',e=>{if(NET&&e.code=='KeyT'&&!e.repeat)chatPrompt()});
 {const q=id=>document.getElementById(id);if(q('host')){q('host').onclick=()=>startHost(q('nm').value);q('join').onclick=()=>startJoin(q('nm').value,q('code').value)}}
